@@ -2,8 +2,13 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
-    id("com.google.devtools.ksp")
 }
+
+// Release signing: set RAASI_KEYSTORE (path), RAASI_STORE_PASSWORD, RAASI_KEY_ALIAS, RAASI_KEY_PASSWORD.
+// If they are not set, the release APK is signed with the debug key (installable, but not for the Play Store).
+val ksPath: String? = System.getenv("RAASI_KEYSTORE")
+val hasReleaseKey = ksPath != null && file(ksPath).exists()
+
 android {
     namespace = "com.raasipalan.app"
     compileSdk = 34
@@ -11,15 +16,23 @@ android {
         applicationId = "com.raasipalan.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "2.0"
+    }
+    signingConfigs {
+        if (hasReleaseKey) create("release") {
+            storeFile = file(ksPath!!)
+            storePassword = System.getenv("RAASI_STORE_PASSWORD")
+            keyAlias = System.getenv("RAASI_KEY_ALIAS")
+            keyPassword = System.getenv("RAASI_KEY_PASSWORD")
+        }
     }
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("debug") // installable without a private keystore
+            signingConfig = if (hasReleaseKey) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
@@ -34,7 +47,4 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
-    implementation("androidx.room:room-runtime:2.6.1")
-    implementation("androidx.room:room-ktx:2.6.1")
-    ksp("androidx.room:room-compiler:2.6.1")
 }

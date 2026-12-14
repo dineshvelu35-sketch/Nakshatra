@@ -1,6 +1,5 @@
 package com.raasipalan.app
 
-import androidx.compose.ui.graphics.Color
 import java.util.Locale
 
 /** Language indices: 0 = English, 1 = Tamil, 2 = Telugu, 3 = Hindi. */
@@ -9,6 +8,7 @@ object L {
     val ORDER = listOf(1, 0, 2, 3) // display order in Settings: Tamil, English, Telugu, Hindi
     val LOCALES = arrayOf(Locale("en"), Locale("ta"), Locale("te"), Locale("hi"))
     fun t(k: String, l: Int): String = UI[k]?.get(l) ?: k
+    fun f(k: String, l: Int, vararg a: Any): String { var s = t(k, l); a.forEachIndexed { i, x -> s = s.replace("{$i}", x.toString()) }; return s }
 
     val GLYPH = arrayOf("♈", "♉", "♊", "♋", "♌", "♍", "♎", "♏", "♐", "♑", "♒", "♓")
 
@@ -37,7 +37,16 @@ object L {
         arrayOf("ఎరుపు", "ఆకుపచ్చ", "నీలం", "పసుపు", "తెలుపు", "నారింజ", "గులాబీ", "ఊదా", "నలుపు"),
         arrayOf("लाल", "हरा", "नीला", "पीला", "सफेद", "नारंगी", "गुलाबी", "बैंगनी", "काला")
     )
-    val SWATCH = arrayOf(0xFFE53935, 0xFF43A047, 0xFF1E88E5, 0xFFFDD835, 0xFFF5F5F5, 0xFFFB8C00, 0xFFEC407A, 0xFF8E24AA, 0xFF212121).map { Color(it) }
+    val SWATCH = longArrayOf(0xFFE53935, 0xFF43A047, 0xFF1E88E5, 0xFFFDD835, 0xFFF5F5F5, 0xFFFB8C00, 0xFFEC407A, 0xFF8E24AA, 0xFF212121)
+    // Short planet labels for the chart: Su Mo Ma Me Ju Ve Sa Ra Ke
+    val ABBR = arrayOf(
+        arrayOf("Su", "Mo", "Ma", "Me", "Ju", "Ve", "Sa", "Ra", "Ke"),
+        arrayOf("சூ", "சந்", "செ", "பு", "கு", "சு", "ச", "ரா", "கே"),
+        arrayOf("సూ", "చం", "కు", "బు", "గు", "శు", "శ", "రా", "కే"),
+        arrayOf("सू", "चं", "मं", "बु", "गु", "शु", "श", "रा", "के")
+    )
+    val LAGNA_ABBR = arrayOf("Lg", "ல", "ల", "ल")
+    val RETRO = arrayOf("(R)", "(வ)", "(వ)", "(व)")
 
     private val UI: Map<String, Array<String>> = mapOf(
         "app" to arrayOf("Raasi Palan", "ராசி பலன்", "రాశి ఫలాలు", "राशिफल"),
@@ -61,7 +70,7 @@ object L {
         "city" to arrayOf("Place of birth", "பிறந்த இடம்", "పుట్టిన ప్రదేశం", "जन्म स्थान"),
         "lat" to arrayOf("Latitude", "அட்சரேகை", "అక్షాంశం", "अक्षांश"),
         "lon" to arrayOf("Longitude", "தீர்க்கரேகை", "రేఖాంశం", "देशांतर"),
-        "tz" to arrayOf("Time zone (UTC +)", "நேர மண்டலம் (UTC +)", "టైమ్ జోన్ (UTC +)", "समय क्षेत्र (UTC +)"),
+        "tz" to arrayOf("UTC +", "UTC +", "UTC +", "UTC +"),
         "calc" to arrayOf("Calculate", "கணக்கிடு", "లెక్కించు", "गणना करें"),
         "raasi" to arrayOf("Raasi", "ராசி", "రాశి", "राशि"),
         "nak" to arrayOf("Natchathiram", "நட்சத்திரம்", "నక్షత్రం", "नक्षत्र"),
@@ -77,10 +86,19 @@ object L {
         "dark" to arrayOf("Dark", "இருள்", "డార్క్", "डार्क"),
         "building" to arrayOf("Preparing offline data (first launch only)…", "ஆஃப்லைன் தரவு தயாராகிறது (முதல் முறை மட்டும்)…", "ఆఫ్‌లైన్ డేటా సిద్ధమవుతోంది (మొదటిసారి మాత్రమే)…", "ऑफ़लाइन डेटा तैयार हो रहा है (केवल पहली बार)…"),
         "note" to arrayOf(
-            "Predictions are generated from planetary transits, for guidance and entertainment. Everything runs offline.",
-            "கிரகப் பெயர்ச்சியின் அடிப்படையில் உருவாக்கப்பட்ட பலன்கள்; வழிகாட்டுதலுக்கும் பொழுதுபோக்கிற்கும் மட்டும். அனைத்தும் இணையம் இல்லாமல் இயங்கும்.",
-            "గ్రహ సంచారాల ఆధారంగా రూపొందిన ఫలితాలు; మార్గదర్శనం, వినోదం కోసం మాత్రమే. అంతా ఆఫ్‌లైన్‌లో పనిచేస్తుంది.",
-            "गोचर पर आधारित फल, केवल मार्गदर्शन और मनोरंजन के लिए। सब कुछ ऑफ़लाइन चलता है।"
-        )
+            "Predictions are worked out from the real planetary positions (Lahiri, sidereal) using traditional gochara rules counted from your Moon sign. There is no random element. For guidance only. Everything runs offline.",
+            "உண்மையான கிரக நிலைகளிலிருந்து (லகிரி அயனாம்சம்), உங்கள் ராசியிலிருந்து எண்ணும் பாரம்பரிய கோசார விதிகளின்படி கணிக்கப்பட்ட பலன்கள். இதில் தற்செயல் எதுவும் இல்லை. வழிகாட்டுதலுக்கு மட்டும். அனைத்தும் இணையம் இல்லாமல் இயங்கும்.",
+            "నిజమైన గ్రహ స్థితుల (లాహిరి అయనాంశ) ఆధారంగా, మీ రాశి నుండి లెక్కించే సంప్రదాయ గోచార నియమాలతో రూపొందిన ఫలితాలు. ఇందులో యాదృచ్ఛికం ఏమీ లేదు. మార్గదర్శనం కోసం మాత్రమే. అంతా ఆఫ్‌లైన్‌లో పనిచేస్తుంది.",
+            "वास्तविक ग्रह स्थितियों (लाहिड़ी अयनांश) से, आपकी चंद्र राशि से गिने जाने वाले पारंपरिक गोचर नियमों द्वारा निकाले गए फल। इनमें कुछ भी यादृच्छिक नहीं है। केवल मार्गदर्शन के लिए। सब कुछ ऑफ़लाइन चलता है।"
+        ),
+        "yourRaasi" to arrayOf("Your raasi", "உங்கள் ராசி", "మీ రాశి", "आपकी राशि"),
+        "whyDay" to arrayOf("Moon in {0} · your house {1}", "சந்திரன் {0} ராசியில் · உங்கள் {1}ஆம் இடம்", "చంద్రుడు {0}లో · మీకు {1}వ స్థానం", "चंद्रमा {0} में · आपका {1}वाँ भाव"),
+        "whyMonth" to arrayOf("Sun in {0} · your house {1}", "சூரியன் {0} ராசியில் · உங்கள் {1}ஆம் இடம்", "సూర్యుడు {0}లో · మీకు {1}వ స్థానం", "सूर्य {0} में · आपका {1}वाँ भाव"),
+        "skyToday" to arrayOf("Today's Moon: {0}, {1} nakshatra", "இன்றைய சந்திரன்: {0}, {1} நட்சத்திரம்", "నేటి చంద్రుడు: {0}, {1} నక్షత్రం", "आज का चंद्रमा: {0}, {1} नक्षत्र"),
+        "luckyWhy" to arrayOf("Ruled by {0}", "அதிபதி: {0}", "అధిపతి: {0}", "स्वामी: {0}"),
+        "alerts" to arrayOf("Alerts", "முக்கியக் குறிப்புகள்", "ముఖ్య సూచనలు", "मुख्य सूचनाएँ"),
+        "bhukti" to arrayOf("Bhukti (sub-periods) of the current dasha", "தற்போதைய தசையின் புக்திகள்", "ప్రస్తుత దశలో అంతర్దశలు", "वर्तमान दशा की अंतर्दशाएँ"),
+        "range" to arrayOf("Covers {0}–{1}", "{0}–{1} வரை", "{0}–{1} వరకు", "{0}–{1} तक"),
+        "retroNote" to arrayOf("{0} = retrograde", "{0} = வக்கிரம்", "{0} = వక్రం", "{0} = वक्री")
     )
 }

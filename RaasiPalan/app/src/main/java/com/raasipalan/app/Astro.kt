@@ -3,9 +3,14 @@ package com.raasipalan.app
 import java.time.LocalDate
 import kotlin.math.*
 
-/** Offline sidereal (Lahiri) engine. Sun/Moon/planets are low-precision (about 0.01-0.3 deg), enough for raasi/nakshatra/lagnam. */
+/**
+ * Offline sidereal (Lahiri) engine.
+ * Sun and planets: JPL Keplerian elements (Standish, 1800-2050 set, J2000 frame), about 0.01-0.3 deg.
+ * Moon: Meeus ch. 47 main terms, about 0.02 deg. Rahu/Ketu: mean node.
+ * Accurate enough for raasi, nakshatra, pada, lagnam and transit (gochara) dates over 1900-2074.
+ */
 object Astro {
-    private const val AY0 = 23.85306
+    private const val AY0 = 23.85306 // Lahiri ayanamsa at J2000
     private class El(val a: Double, val da: Double, val e: Double, val de: Double, val i: Double, val di: Double,
                      val l: Double, val dl: Double, val p: Double, val dp: Double, val n: Double, val dn: Double)
 
@@ -30,11 +35,14 @@ object Astro {
         return floor(365.25 * (yy + 4716)) + floor(30.6001 * (mm + 1)) + d + b - 1524.5 + hUT / 24.0
     }
 
+    /** Julian day of a local clock time on a date, for a UTC offset in hours. */
+    fun jdLocal(date: LocalDate, hourLocal: Double, tz: Double) = jd(date.year, date.monthValue, date.dayOfMonth, hourLocal - tz)
+
     fun ayanamsa(jd: Double) = AY0 + 1.39697 * (jd - 2451545.0) / 36525.0
 
-    private fun helio(el: El, t: Double, extraL: Double = 0.0): DoubleArray {
+    private fun helio(el: El, t: Double): DoubleArray {
         val a = el.a + el.da * t; val e = el.e + el.de * t; val inc = rad(el.i + el.di * t)
-        val l = el.l + el.dl * t + extraL; val p = el.p + el.dp * t; val n = el.n + el.dn * t
+        val l = el.l + el.dl * t; val p = el.p + el.dp * t; val n = el.n + el.dn * t
         var m = norm(l - p); if (m > 180) m -= 360
         val mr = rad(m); var ea = mr + e * sin(mr)
         repeat(12) { ea -= (ea - e * sin(ea) - mr) / (1 - e * cos(ea)) }
@@ -45,8 +53,9 @@ object Astro {
         return doubleArrayOf(x, y)
     }
 
-    private fun geo(el: El, t: Double, extra: Double, earth: DoubleArray): Double {
-        val p = helio(el, t, extra)
+    // Elements are J2000-frame, so the J2000 ayanamsa gives the sidereal longitude.
+    private fun geo(el: El, t: Double, earth: DoubleArray): Double {
+        val p = helio(el, t)
         return norm(Math.toDegrees(atan2(p[1] - earth[1], p[0] - earth[0])) - AY0)
     }
 
@@ -62,6 +71,7 @@ object Astro {
         intArrayOf(2, 0, 2, 0, 3994), intArrayOf(4, 0, 0, 0, 3861), intArrayOf(2, 0, -3, 0, 3665)
     )
 
+    /** Tropical Moon longitude (mean equinox of date). */
     fun moonTropical(jd: Double): Double {
         val t = (jd - 2451545.0) / 36525.0
         val lp = norm(218.3164477 + 481267.88123421 * t)
@@ -80,6 +90,13 @@ object Astro {
         return norm(lp + s / 1e6)
     }
 
+    fun moon(jd: Double): Double = norm(moonTropical(jd) - ayanamsa(jd))
+
+    fun sun(jd: Double): Double {
+        val e = helio(EARTH, (jd - 2451545.0) / 36525.0)
+        return norm(Math.toDegrees(atan2(e[1], e[0])) + 180 - AY0)
+    }
+
     /** Sidereal longitudes (degrees) for Sun, Moon, Mars, Mercury, Jupiter, Venus, Saturn, Rahu, Ketu. */
     fun positions(jd: Double): DoubleArray {
         val t = (jd - 2451545.0) / 36525.0
@@ -88,14 +105,34 @@ object Astro {
         val r = DoubleArray(9)
         r[SUN] = norm(Math.toDegrees(atan2(e[1], e[0])) + 180 - AY0)
         r[MOON] = norm(moonTropical(jd) - ay)
-        r[MARS_I] = geo(MARS, t, 0.0, e)
-        r[MERC] = geo(MERCURY, t, 0.0, e)
-        r[JUP] = geo(JUPITER, t, -0.00012452 * t * t + 0.06064060 * cos(rad(38.35125 * t)) - 0.35635438 * sin(rad(38.35125 * t)), e)
-        r[VEN] = geo(VENUS, t, 0.0, e)
-        r[SAT] = geo(SATURN, t, 0.00025899 * t * t - 0.13434469 * cos(rad(38.35125 * t)) + 0.87320147 * sin(rad(38.35125 * t)), e)
+        r[MARS_I] = geo(MARS, t, e)
+        r[MERC] = geo(MERCURY, t, e)
+        r[JUP] = geo(JUPITER, t, e)
+        r[VEN] = geo(VENUS, t, e)
+        r[SAT] = geo(SATURN, t, e)
         r[RAHU] = norm(125.0445479 - 1934.1362891 * t - ay)
         r[KETU] = norm(r[RAHU] + 180)
         return r
+    }
+
+    fun sign(lon: Double): Int = (lon / 30.0).toInt().coerceIn(0, 11)
+    fun nakshatra(lon: Double): Int = (lon / (360.0 / 27)).toInt().coerceIn(0, 26)
+
+    /** True for planets moving backwards (vakra). Rahu/Ketu are always retrograde; Sun/Moon never. */
+    fun retrograde(jd: Double): BooleanArray {
+        val a = positions(jd - 0.5); val b = positions(jd + 0.5)
+        return BooleanArray(9) { i ->
+            when (i) { SUN, MOON -> false; RAHU, KETU -> true; else -> ((b[i] - a[i] + 540) % 360 - 180) < 0 }
+        }
+    }
+
+    /** Finds when the Moon's sign changes between jd0 and jd1 (less than 2.5 days apart). Null if it does not. */
+    fun moonSignChange(jd0: Double, jd1: Double): Double? {
+        val s0 = sign(moon(jd0))
+        if (sign(moon(jd1)) == s0) return null
+        var lo = jd0; var hi = jd1
+        repeat(30) { val mid = (lo + hi) / 2; if (sign(moon(mid)) == s0) lo = mid else hi = mid }
+        return hi
     }
 
     fun ascendant(jd: Double, lonEast: Double, lat: Double): Double {
@@ -108,28 +145,42 @@ object Astro {
         return norm(asc - ayanamsa(jd))
     }
 
-    private val DL = intArrayOf(KETU, VEN, SUN, MOON, MARS_I, RAHU, JUP, SAT, MERC)
-    private val DY = intArrayOf(7, 20, 6, 10, 7, 18, 16, 19, 17)
+    // Vimshottari: nakshatra lords from Ashwini, and their years
+    val DL = intArrayOf(KETU, VEN, SUN, MOON, MARS_I, RAHU, JUP, SAT, MERC)
+    val DY = intArrayOf(7, 20, 6, 10, 7, 18, 16, 19, 17)
 
-    class Dasha(val lord: Int, val start: LocalDate, val end: LocalDate)
-    class Jaatha(val asc: Double, val pl: DoubleArray, val nak: Int, val pada: Int, val dasha: List<Dasha>)
+    class Period(val lord: Int, val start: LocalDate, val end: LocalDate)
+    class Dasha(val lord: Int, val start: LocalDate, val end: LocalDate, val bhukti: List<Period>)
+    class Jaatha(val asc: Double, val pl: DoubleArray, val retro: BooleanArray, val nak: Int, val pada: Int, val dasha: List<Dasha>)
+
+    private fun addYears(d: LocalDate, yrs: Double): LocalDate = d.plusDays(round(yrs * 365.25).toLong())
 
     fun compute(date: LocalDate, hourLocal: Double, tz: Double, lat: Double, lon: Double): Jaatha {
-        val jd = jd(date.year, date.monthValue, date.dayOfMonth, hourLocal - tz)
+        val jd = jdLocal(date, hourLocal, tz)
         val pl = positions(jd)
         val nl = 360.0 / 27
         val moon = pl[MOON]
-        val nak = (moon / nl).toInt().coerceIn(0, 26)
-        val frac = (moon % nl) / nl
+        val nak = nakshatra(moon)
+        val frac = (moon % nl) / nl // part of the birth nakshatra already passed
         val pada = ((moon % nl) / (nl / 4)).toInt().coerceIn(0, 3) + 1
-        var i = nak % 9
-        var start = date
+        val first = nak % 9
+        // The first dasha is treated as having started before birth, so bhukti dates line up.
+        val virtualStart = addYears(date, -DY[first] * frac)
         val out = ArrayList<Dasha>()
+        var start = virtualStart
         for (k in 0 until 9) {
-            val yrs = if (k == 0) DY[i] * (1 - frac) else DY[i].toDouble()
-            val end = start.plusDays(round(yrs * 365.25).toLong())
-            out.add(Dasha(DL[i], start, end)); start = end; i = (i + 1) % 9
+            val i = (first + k) % 9
+            val end = addYears(start, DY[i].toDouble())
+            val bh = ArrayList<Period>()
+            var bs = start
+            for (q in 0 until 9) {
+                val j = (i + q) % 9
+                val be = if (q == 8) end else addYears(bs, DY[i] * DY[j] / 120.0)
+                bh.add(Period(DL[j], bs, be)); bs = be
+            }
+            out.add(Dasha(DL[i], if (k == 0) date else start, end, bh))
+            start = end
         }
-        return Jaatha(ascendant(jd, lon, lat), pl, nak, pada, out)
+        return Jaatha(ascendant(jd, lon, lat), pl, retrograde(jd), nak, pada, out)
     }
 }
