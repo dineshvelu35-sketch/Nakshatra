@@ -1,0 +1,86 @@
+package com.raasipalan.app
+
+import androidx.compose.ui.graphics.Color
+import java.util.Locale
+
+/** Language indices: 0 = English, 1 = Tamil, 2 = Telugu, 3 = Hindi. */
+object L {
+    val NAMES = arrayOf("English", "தமிழ்", "తెలుగు", "हिन्दी")
+    val ORDER = listOf(1, 0, 2, 3) // display order in Settings: Tamil, English, Telugu, Hindi
+    val LOCALES = arrayOf(Locale("en"), Locale("ta"), Locale("te"), Locale("hi"))
+    fun t(k: String, l: Int): String = UI[k]?.get(l) ?: k
+
+    val GLYPH = arrayOf("♈", "♉", "♊", "♋", "♌", "♍", "♎", "♏", "♐", "♑", "♒", "♓")
+
+    val RAASI = arrayOf(
+        arrayOf("Mesha", "Rishabha", "Mithuna", "Kataka", "Simha", "Kanya", "Thula", "Vrischika", "Dhanus", "Makara", "Kumbha", "Meena"),
+        arrayOf("மேஷம்", "ரிஷபம்", "மிதுனம்", "கடகம்", "சிம்மம்", "கன்னி", "துலாம்", "விருச்சிகம்", "தனுசு", "மகரம்", "கும்பம்", "மீனம்"),
+        arrayOf("మేషం", "వృషభం", "మిథునం", "కర్కాటకం", "సింహం", "కన్య", "తుల", "వృశ్చికం", "ధనుస్సు", "మకరం", "కుంభం", "మీనం"),
+        arrayOf("मेष", "वृषभ", "मिथुन", "कर्क", "सिंह", "कन्या", "तुला", "वृश्चिक", "धनु", "मकर", "कुंभ", "मीन")
+    )
+    val NAK = arrayOf(
+        arrayOf("Ashwini", "Bharani", "Krittika", "Rohini", "Mrigashira", "Ardra", "Punarvasu", "Pushya", "Ashlesha", "Magha", "Purva Phalguni", "Uttara Phalguni", "Hasta", "Chitra", "Swati", "Vishakha", "Anuradha", "Jyeshtha", "Mula", "Purva Ashadha", "Uttara Ashadha", "Shravana", "Dhanishta", "Shatabhisha", "Purva Bhadrapada", "Uttara Bhadrapada", "Revati"),
+        arrayOf("அசுவினி", "பரணி", "கார்த்திகை", "ரோகிணி", "மிருகசீரிடம்", "திருவாதிரை", "புனர்பூசம்", "பூசம்", "ஆயில்யம்", "மகம்", "பூரம்", "உத்திரம்", "அஸ்தம்", "சித்திரை", "சுவாதி", "விசாகம்", "அனுஷம்", "கேட்டை", "மூலம்", "பூராடம்", "உத்திராடம்", "திருவோணம்", "அவிட்டம்", "சதயம்", "பூரட்டாதி", "உத்திரட்டாதி", "ரேவதி"),
+        arrayOf("అశ్విని", "భరణి", "కృత్తిక", "రోహిణి", "మృగశిర", "ఆరుద్ర", "పునర్వసు", "పుష్యమి", "ఆశ్లేష", "మఘ", "పూర్వ ఫల్గుణి", "ఉత్తర ఫల్గుణి", "హస్త", "చిత్త", "స్వాతి", "విశాఖ", "అనూరాధ", "జ్యేష్ఠ", "మూల", "పూర్వాషాఢ", "ఉత్తరాషాఢ", "శ్రవణం", "ధనిష్ఠ", "శతభిషం", "పూర్వాభాద్ర", "ఉత్తరాభాద్ర", "రేవతి"),
+        arrayOf("अश्विनी", "भरणी", "कृत्तिका", "रोहिणी", "मृगशिरा", "आर्द्रा", "पुनर्वसु", "पुष्य", "आश्लेषा", "मघा", "पूर्वा फाल्गुनी", "उत्तरा फाल्गुनी", "हस्त", "चित्रा", "स्वाति", "विशाखा", "अनुराधा", "ज्येष्ठा", "मूल", "पूर्वाषाढ़ा", "उत्तराषाढ़ा", "श्रवण", "धनिष्ठा", "शतभिषा", "पूर्वाभाद्रपदा", "उत्तराभाद्रपदा", "रेवती")
+    )
+    // order: Sun, Moon, Mars, Mercury, Jupiter, Venus, Saturn, Rahu, Ketu
+    val PLANET = arrayOf(
+        arrayOf("Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu", "Ketu"),
+        arrayOf("சூரியன்", "சந்திரன்", "செவ்வாய்", "புதன்", "குரு", "சுக்கிரன்", "சனி", "ராகு", "கேது"),
+        arrayOf("సూర్యుడు", "చంద్రుడు", "కుజుడు", "బుధుడు", "గురుడు", "శుక్రుడు", "శని", "రాహువు", "కేతువు"),
+        arrayOf("सूर्य", "चंद्र", "मंगल", "बुध", "गुरु", "शुक्र", "शनि", "राहु", "केतु")
+    )
+    val COLOUR = arrayOf(
+        arrayOf("Red", "Green", "Blue", "Yellow", "White", "Orange", "Pink", "Purple", "Black"),
+        arrayOf("சிவப்பு", "பச்சை", "நீலம்", "மஞ்சள்", "வெள்ளை", "ஆரஞ்சு", "இளஞ்சிவப்பு", "ஊதா", "கருப்பு"),
+        arrayOf("ఎరుపు", "ఆకుపచ్చ", "నీలం", "పసుపు", "తెలుపు", "నారింజ", "గులాబీ", "ఊదా", "నలుపు"),
+        arrayOf("लाल", "हरा", "नीला", "पीला", "सफेद", "नारंगी", "गुलाबी", "बैंगनी", "काला")
+    )
+    val SWATCH = arrayOf(0xFFE53935, 0xFF43A047, 0xFF1E88E5, 0xFFFDD835, 0xFFF5F5F5, 0xFFFB8C00, 0xFFEC407A, 0xFF8E24AA, 0xFF212121).map { Color(it) }
+
+    private val UI: Map<String, Array<String>> = mapOf(
+        "app" to arrayOf("Raasi Palan", "ராசி பலன்", "రాశి ఫలాలు", "राशिफल"),
+        "home" to arrayOf("Home", "முகப்பு", "హోమ్", "होम"),
+        "jaathagam" to arrayOf("Jaathagam", "ஜாதகம்", "జాతకం", "जन्म कुंडली"),
+        "settings" to arrayOf("Settings", "அமைப்புகள்", "సెట్టింగ్‌లు", "सेटिंग्स"),
+        "today" to arrayOf("Today", "இன்று", "ఈ రోజు", "आज"),
+        "tomorrow" to arrayOf("Tomorrow", "நாளை", "రేపు", "कल"),
+        "nextMonth" to arrayOf("Next Month", "அடுத்த மாதம்", "వచ్చే నెల", "अगला महीना"),
+        "pick" to arrayOf("Pick date", "தேதி தேர்வு", "తేదీ ఎంచుకోండి", "तारीख चुनें"),
+        "back" to arrayOf("Back", "பின்", "వెనుక", "वापस"),
+        "general" to arrayOf("General", "பொது பலன்", "సాధారణ ఫలితం", "सामान्य"),
+        "career" to arrayOf("Career & Education", "தொழில் & கல்வி", "ఉద్యోగం & విద్య", "करियर और शिक्षा"),
+        "finance" to arrayOf("Finance & Wealth", "நிதி & செல்வம்", "ఆర్థికం & సంపద", "धन और वित्त"),
+        "love" to arrayOf("Love & Relationships", "காதல் & உறவு", "ప్రేమ & సంబంధాలు", "प्रेम और रिश्ते"),
+        "health" to arrayOf("Family & Health", "குடும்பம் & ஆரோக்கியம்", "కుటుంబం & ఆరోగ్యం", "परिवार और स्वास्थ्य"),
+        "luckyNum" to arrayOf("Lucky number", "அதிர்ஷ்ட எண்", "అదృష్ట సంఖ్య", "शुभ अंक"),
+        "luckyCol" to arrayOf("Lucky colour", "அதிர்ஷ்ட நிறம்", "అదృష్ట రంగు", "शुभ रंग"),
+        "dob" to arrayOf("Date of birth", "பிறந்த தேதி", "పుట్టిన తేదీ", "जन्म तिथि"),
+        "tob" to arrayOf("Time of birth", "பிறந்த நேரம்", "పుట్టిన సమయం", "जन्म समय"),
+        "city" to arrayOf("Place of birth", "பிறந்த இடம்", "పుట్టిన ప్రదేశం", "जन्म स्थान"),
+        "lat" to arrayOf("Latitude", "அட்சரேகை", "అక్షాంశం", "अक्षांश"),
+        "lon" to arrayOf("Longitude", "தீர்க்கரேகை", "రేఖాంశం", "देशांतर"),
+        "tz" to arrayOf("Time zone (UTC +)", "நேர மண்டலம் (UTC +)", "టైమ్ జోన్ (UTC +)", "समय क्षेत्र (UTC +)"),
+        "calc" to arrayOf("Calculate", "கணக்கிடு", "లెక్కించు", "गणना करें"),
+        "raasi" to arrayOf("Raasi", "ராசி", "రాశి", "राशि"),
+        "nak" to arrayOf("Natchathiram", "நட்சத்திரம்", "నక్షత్రం", "नक्षत्र"),
+        "pada" to arrayOf("Pada", "பாதம்", "పాదం", "चरण"),
+        "lagnam" to arrayOf("Lagnam", "லக்னம்", "లగ్నం", "लग्न"),
+        "chart" to arrayOf("Jaathagam chart", "ஜாதக கட்டம்", "జాతక చక్రం", "कुंडली चक्र"),
+        "planets" to arrayOf("Planetary positions", "கிரக நிலை", "గ్రహ స్థితులు", "ग्रह स्थिति"),
+        "dasha" to arrayOf("Vimshottari Dasha", "விம்சோத்தரி தசை", "వింశోత్తరి దశ", "विंशोत्तरी दशा"),
+        "lang" to arrayOf("Language", "மொழி", "భాష", "भाषा"),
+        "theme" to arrayOf("Theme", "தோற்றம்", "థీమ్", "थीम"),
+        "system" to arrayOf("System default", "சாதன இயல்பு", "సిస్టమ్ డిఫాల్ట్", "सिस्टम डिफ़ॉल्ट"),
+        "light" to arrayOf("Light", "வெளிச்சம்", "లైట్", "लाइट"),
+        "dark" to arrayOf("Dark", "இருள்", "డార్క్", "डार्क"),
+        "building" to arrayOf("Preparing offline data (first launch only)…", "ஆஃப்லைன் தரவு தயாராகிறது (முதல் முறை மட்டும்)…", "ఆఫ్‌లైన్ డేటా సిద్ధమవుతోంది (మొదటిసారి మాత్రమే)…", "ऑफ़लाइन डेटा तैयार हो रहा है (केवल पहली बार)…"),
+        "note" to arrayOf(
+            "Predictions are generated from planetary transits, for guidance and entertainment. Everything runs offline.",
+            "கிரகப் பெயர்ச்சியின் அடிப்படையில் உருவாக்கப்பட்ட பலன்கள்; வழிகாட்டுதலுக்கும் பொழுதுபோக்கிற்கும் மட்டும். அனைத்தும் இணையம் இல்லாமல் இயங்கும்.",
+            "గ్రహ సంచారాల ఆధారంగా రూపొందిన ఫలితాలు; మార్గదర్శనం, వినోదం కోసం మాత్రమే. అంతా ఆఫ్‌లైన్‌లో పనిచేస్తుంది.",
+            "गोचर पर आधारित फल, केवल मार्गदर्शन और मनोरंजन के लिए। सब कुछ ऑफ़लाइन चलता है।"
+        )
+    )
+}
