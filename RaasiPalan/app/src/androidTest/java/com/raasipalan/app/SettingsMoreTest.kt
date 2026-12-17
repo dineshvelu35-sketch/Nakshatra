@@ -62,9 +62,10 @@ class SettingsMoreTest {
         assertNotNull("privacy_policy.md asset must be bundled", text)
         val blocks = parsePolicy(text!!)
         assertTrue(blocks.first() is PolicyBlock.Title)
-        val table = blocks.filterIsInstance<PolicyBlock.Table>().single()
-        assertEquals(4, table.rows.first().size)
-        assertTrue(blocks.filterIsInstance<PolicyBlock.Heading>().any { it.text == "Contact" })
+        val headings = blocks.filterIsInstance<PolicyBlock.Heading>()
+        assertEquals(9, headings.size)
+        assertTrue(headings.last().text.contains("Contact"))
+        assertTrue(blocks.filterIsInstance<PolicyBlock.Para>().any { it.text.contains("sabbu.ask@gmail.com") })
     }
 
     @Test
