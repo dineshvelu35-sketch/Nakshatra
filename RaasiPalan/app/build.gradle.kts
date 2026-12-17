@@ -18,6 +18,7 @@ android {
         targetSdk = 34
         versionCode = 3
         versionName = "2.1"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
         if (hasReleaseKey) create("release") {
@@ -47,4 +48,12 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
+
+    // Targeted instrumented tests (emulator, run through CI) -- nav/dropdown/keyboard/persistence
+    // and the share-card renderer, which both need the real Android framework (Compose, Canvas).
+    androidTestImplementation(platform("androidx.compose:compose-bom:2024.09.00"))
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

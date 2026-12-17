@@ -51,3 +51,33 @@ jobs:
           git add RaasiPalan.apk
           git commit -q -m "APK build for ${{ github.sha }}"
           git push -q origin apk-builds:apk-builds
+
+  # Targeted instrumented tests (navigation, dropdowns, keyboard entry, theme/lang persistence,
+  # and share-card rendering with long Tamil content) on a real emulator, as asked for -- kept as
+  # its own job so it runs in parallel with the release build rather than adding to its time.
+  emulator_tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+      - name: Enable KVM group perms
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run instrumented tests on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          working-directory: RaasiPalan
+          script: gradle connectedDebugAndroidTest --no-daemon

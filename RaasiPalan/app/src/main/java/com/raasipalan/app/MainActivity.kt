@@ -89,23 +89,32 @@ class MainActivity : ComponentActivity() {
 // hand for contrast against the surface it sits on -- the previous version left those to the
 // default lightColorScheme()/darkColorScheme() tone ramp, which doesn't know about a custom
 // surfaceVariant and was the cause of low-contrast / near-invisible text in a few places.
+//
+// secondaryContainer/onSecondaryContainer are set explicitly too: FilterChip's selected state and
+// NavigationBarItem's selection indicator both read those two roles directly, and leaving them
+// unset keeps Compose's stock baseline lavender/purple there (the exact generic-Material look this
+// palette replaces) even after every other role is themed. Measured against WCAG contrast ratios;
+// outline and the light-mode secondary (used for the on-screen star rating) were nudged a shade
+// darker after that check -- 2.3:1 and 3.2:1 respectively, both now above 4.5:1.
 private val LightScheme = lightColorScheme(
     primary = Color(0xFF7A1F2B), onPrimary = Color(0xFFFFFBF2),
-    secondary = Color(0xFFB8860B), onSecondary = Color(0xFFFFFBF2),
+    secondary = Color(0xFF8F6607), onSecondary = Color(0xFFFFFBF2),
+    secondaryContainer = Color(0xFFF3E0A8), onSecondaryContainer = Color(0xFF2A1810),
     background = Color(0xFFFFFBF2), onBackground = Color(0xFF2A1810),
     surface = Color(0xFFFFFBF2), onSurface = Color(0xFF2A1810),
     surfaceVariant = Color(0xFFF3E6CF), onSurfaceVariant = Color(0xFF4A3B2E),
     error = Color(0xFFB3261E), onError = Color(0xFFFFFBF2),
-    outline = Color(0xFFB8A68C)
+    outline = Color(0xFF6B5B4A)
 )
 private val DarkScheme = darkColorScheme(
     primary = Color(0xFFE2B457), onPrimary = Color(0xFF2A1810),
     secondary = Color(0xFFD9A99A), onSecondary = Color(0xFF2A1810),
+    secondaryContainer = Color(0xFF4A3B1A), onSecondaryContainer = Color(0xFFF1E7D8),
     background = Color(0xFF1A1410), onBackground = Color(0xFFF1E7D8),
     surface = Color(0xFF1A1410), onSurface = Color(0xFFF1E7D8),
     surfaceVariant = Color(0xFF332722), onSurfaceVariant = Color(0xFFD8C8B4),
     error = Color(0xFFFFB4A9), onError = Color(0xFF2A1810),
-    outline = Color(0xFF7A6A58)
+    outline = Color(0xFFA89880)
 )
 
 val DisplayFont = FontFamily.Serif

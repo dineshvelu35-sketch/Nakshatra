@@ -156,7 +156,8 @@ object Places {
             d("Dindori", 22.94, 81.08), d("Guna", 24.65, 77.31), d("Gwalior", 26.22, 78.18), d("Harda", 22.34, 77.10),
             d("Narmadapuram", 22.75, 77.72), d("Indore", 22.72, 75.86), d("Jabalpur", 23.18, 79.95), d("Jhabua", 22.77, 74.59),
             d("Katni", 23.84, 80.39), d("Khandwa", 21.83, 76.35), d("Khargone", 21.82, 75.61), d("Mandla", 22.60, 80.37),
-            d("Mandsaur", 24.07, 75.07), d("Maihar", 24.26, 80.76), d("Morena", 26.50, 78.00), d("Narsinghpur", 22.95, 79.19),
+            d("Mandsaur", 24.07, 75.07), d("Maihar", 24.26, 80.76), d("Mauganj", 24.68, 81.88), d("Morena", 26.50, 78.00),
+            d("Narsinghpur", 22.95, 79.19),
             d("Neemuch", 24.47, 74.87), d("Niwari", 25.38, 78.97), d("Panna", 24.72, 80.18), d("Pandhurna", 21.68, 78.56),
             d("Raisen", 23.33, 77.78), d("Rajgarh", 24.01, 76.73), d("Ratlam", 23.33, 75.04), d("Rewa", 24.53, 81.30),
             d("Sagar", 23.84, 78.74), d("Satna", 24.58, 80.83), d("Sehore", 23.20, 77.08), d("Seoni", 22.09, 79.54),
@@ -230,7 +231,12 @@ object Places {
             d("Jhalawar", 24.60, 76.16), d("Jhunjhunu", 28.13, 75.40), d("Jodhpur", 26.24, 73.02), d("Karauli", 26.50, 77.03),
             d("Kota", 25.21, 75.86), d("Nagaur", 27.20, 73.74), d("Pali", 25.77, 73.32), d("Pratapgarh", 24.03, 74.78),
             d("Rajsamand", 25.07, 73.88), d("Sawai Madhopur", 26.02, 76.35), d("Sikar", 27.61, 75.14), d("Sirohi", 24.89, 72.86),
-            d("Tonk", 26.17, 75.79), d("Udaipur", 24.58, 73.68)
+            d("Tonk", 26.17, 75.79), d("Udaipur", 24.58, 73.68),
+            // The 2023 reorganisation's 8 districts that survived the December 2024 reversal
+            // (Rajasthan is back to 41 districts, not the 50 briefly announced -- see district count note below).
+            d("Balotra", 25.83, 72.24), d("Beawar", 26.10, 74.32), d("Deeg", 27.47, 77.33),
+            d("Didwana-Kuchaman", 27.40, 74.58), d("Kotputli-Behror", 27.70, 76.20), d("Khairthal-Tijara", 27.99, 76.62),
+            d("Phalodi", 27.13, 72.37), d("Salumbar", 24.13, 74.05)
         )),
         State("Sikkim", listOf(
             d("East Sikkim", 27.33, 88.61), d("North Sikkim", 27.52, 88.53), d("South Sikkim", 27.17, 88.36),
