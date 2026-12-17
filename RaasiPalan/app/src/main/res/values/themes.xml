@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Same base system theme as before (Compose draws everything once the Activity starts);
+         only the cold-start windowBackground is new, so the app shows its own mark instead of a
+         blank white flash before the first Compose frame. -->
+    <style name="Theme.RaasiPalan" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@drawable/splash_background</item>
+    </style>
+</resources>

@@ -99,6 +99,16 @@ object L {
         "alerts" to arrayOf("Alerts", "முக்கியக் குறிப்புகள்", "ముఖ్య సూచనలు", "मुख्य सूचनाएँ"),
         "bhukti" to arrayOf("Bhukti (sub-periods) of the current dasha", "தற்போதைய தசையின் புக்திகள்", "ప్రస్తుత దశలో అంతర్దశలు", "वर्तमान दशा की अंतर्दशाएँ"),
         "range" to arrayOf("Covers {0}–{1}", "{0}–{1} வரை", "{0}–{1} వరకు", "{0}–{1} तक"),
-        "retroNote" to arrayOf("{0} = retrograde", "{0} = வக்கிரம்", "{0} = వక్రం", "{0} = वक्री")
+        "retroNote" to arrayOf("{0} = retrograde", "{0} = வக்கிரம்", "{0} = వక్రం", "{0} = वक्री"),
+        "shareText" to arrayOf("Share as text", "உரையாகப் பகிர்", "టెక్స్ట్‌గా షేర్ చేయండి", "टेक्स्ट के रूप में शेयर करें"),
+        "shareImage" to arrayOf("Share as image", "படமாகப் பகிர்", "చిత్రంగా షేర్ చేయండి", "छवि के रूप में शेयर करें"),
+        "shareVia" to arrayOf("Share via", "இதன்வழி பகிர்", "దీని ద్వారా షేర్ చేయండి", "इसके ज़रिए शेयर करें"),
+        "country" to arrayOf("Country", "நாடு", "దేశం", "देश"),
+        "india" to arrayOf("India", "இந்தியா", "భారతదేశం", "भारत"),
+        "abroad" to arrayOf("Abroad", "வெளிநாடு", "విదేశం", "विदेश"),
+        "state" to arrayOf("State / UT", "மாநிலம்", "రాష్ట్రం", "राज्य"),
+        "district" to arrayOf("District", "மாவட்டம்", "జిల్లా", "जिला"),
+        "town" to arrayOf("Town / Area (optional)", "ஊர் / பகுதி (விருப்பம்)", "ఊరు / ప్రాంతం (ఐచ్ఛికం)", "गाँव/क्षेत्र (वैकल्पिक)"),
+        "selected" to arrayOf("Selected", "தேர்ந்தெடுக்கப்பட்டது", "ఎంచుకున్నది", "चयनित")
     )
 }

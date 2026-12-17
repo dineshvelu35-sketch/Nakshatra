@@ -7,6 +7,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,8 +25,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -38,6 +44,8 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlin.math.cos
+import kotlin.math.sin
 
 class Store(c: Context) {
     private val p = c.getSharedPreferences("raasi", Context.MODE_PRIVATE)
@@ -46,34 +54,27 @@ class Store(c: Context) {
     /** The user's own raasi (from the birth chart), or -1. Highlighted on the home screen. */
     var myRaasi: Int get() = p.getInt("myRaasi", -1); set(v) { p.edit().putInt("myRaasi", v).apply() }
 
-    class Birth(val dob: LocalDate, val hh: Int, val mm: Int, val city: String, val lat: String, val lon: String, val tz: String)
+    // state/district/town only remember what the birthplace pickers were set to, so returning to the
+    // screen shows the same picks; the lat/lon/tz fields below remain the one source of truth the
+    // calculation actually reads, so an old install with no saved state/district still works unchanged.
+    class Birth(
+        val dob: LocalDate, val hh: Int, val mm: Int, val city: String, val lat: String, val lon: String, val tz: String,
+        val abroad: Boolean = false, val state: String = "", val district: String = "", val town: String = ""
+    )
     var birth: Birth?
         get() = if (!p.contains("dob")) null else Birth(
             LocalDate.ofEpochDay(p.getLong("dob", 0)), p.getInt("hh", 6), p.getInt("mm", 0),
-            p.getString("city", "") ?: "", p.getString("lat", "") ?: "", p.getString("lon", "") ?: "", p.getString("tzs", "") ?: ""
+            p.getString("city", "") ?: "", p.getString("lat", "") ?: "", p.getString("lon", "") ?: "", p.getString("tzs", "") ?: "",
+            p.getBoolean("abroad", false), p.getString("state", "") ?: "", p.getString("district", "") ?: "", p.getString("town", "") ?: ""
         )
         set(b) {
             if (b == null) return
             p.edit().putLong("dob", b.dob.toEpochDay()).putInt("hh", b.hh).putInt("mm", b.mm).putString("city", b.city)
-                .putString("lat", b.lat).putString("lon", b.lon).putString("tzs", b.tz).apply()
+                .putString("lat", b.lat).putString("lon", b.lon).putString("tzs", b.tz)
+                .putBoolean("abroad", b.abroad).putString("state", b.state).putString("district", b.district).putString("town", b.town)
+                .apply()
         }
 }
-
-class City(val name: String, val lat: Double, val lon: Double, val tz: Double)
-val CITIES = listOf(
-    City("Chennai", 13.0827, 80.2707, 5.5), City("Madurai", 9.9252, 78.1198, 5.5), City("Coimbatore", 11.0168, 76.9558, 5.5),
-    City("Tiruchirappalli", 10.7905, 78.7047, 5.5), City("Salem", 11.6643, 78.1460, 5.5), City("Tirunelveli", 8.7139, 77.7567, 5.5),
-    City("Vellore", 12.9165, 79.1325, 5.5), City("Erode", 11.3410, 77.7172, 5.5), City("Thanjavur", 10.7870, 79.1378, 5.5),
-    City("Tiruppur", 11.1085, 77.3411, 5.5), City("Kanyakumari", 8.0883, 77.5385, 5.5), City("Puducherry", 11.9416, 79.8083, 5.5),
-    City("Bengaluru", 12.9716, 77.5946, 5.5), City("Hyderabad", 17.3850, 78.4867, 5.5), City("Visakhapatnam", 17.6868, 83.2185, 5.5),
-    City("Vijayawada", 16.5062, 80.6480, 5.5), City("Tirupati", 13.6288, 79.4192, 5.5), City("Kochi", 9.9312, 76.2673, 5.5),
-    City("Thiruvananthapuram", 8.5241, 76.9366, 5.5), City("Mumbai", 19.0760, 72.8777, 5.5), City("Delhi", 28.6139, 77.2090, 5.5),
-    City("Kolkata", 22.5726, 88.3639, 5.5), City("Pune", 18.5204, 73.8567, 5.5), City("Ahmedabad", 23.0225, 72.5714, 5.5),
-    City("Jaipur", 26.9124, 75.7873, 5.5), City("Lucknow", 26.8467, 80.9462, 5.5), City("Colombo", 6.9271, 79.8612, 5.5),
-    City("Singapore", 1.3521, 103.8198, 8.0), City("Dubai", 25.2048, 55.2708, 4.0),
-    City("London (winter)", 51.5072, -0.1276, 0.0), City("London (summer)", 51.5072, -0.1276, 1.0),
-    City("New York (winter)", 40.7128, -74.0060, -5.0), City("New York (summer)", 40.7128, -74.0060, -4.0)
-)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -83,16 +84,92 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+// Temple-maroon + turmeric-gold palette (anchored to Sivakasi calendar / Gita Press booklet covers),
+// replacing the earlier generic Material purple+orange pair. Every "on*" colour below is picked by
+// hand for contrast against the surface it sits on -- the previous version left those to the
+// default lightColorScheme()/darkColorScheme() tone ramp, which doesn't know about a custom
+// surfaceVariant and was the cause of low-contrast / near-invisible text in a few places.
+private val LightScheme = lightColorScheme(
+    primary = Color(0xFF7A1F2B), onPrimary = Color(0xFFFFFBF2),
+    secondary = Color(0xFFB8860B), onSecondary = Color(0xFFFFFBF2),
+    background = Color(0xFFFFFBF2), onBackground = Color(0xFF2A1810),
+    surface = Color(0xFFFFFBF2), onSurface = Color(0xFF2A1810),
+    surfaceVariant = Color(0xFFF3E6CF), onSurfaceVariant = Color(0xFF4A3B2E),
+    error = Color(0xFFB3261E), onError = Color(0xFFFFFBF2),
+    outline = Color(0xFFB8A68C)
+)
+private val DarkScheme = darkColorScheme(
+    primary = Color(0xFFE2B457), onPrimary = Color(0xFF2A1810),
+    secondary = Color(0xFFD9A99A), onSecondary = Color(0xFF2A1810),
+    background = Color(0xFF1A1410), onBackground = Color(0xFFF1E7D8),
+    surface = Color(0xFF1A1410), onSurface = Color(0xFFF1E7D8),
+    surfaceVariant = Color(0xFF332722), onSurfaceVariant = Color(0xFFD8C8B4),
+    error = Color(0xFFFFB4A9), onError = Color(0xFF2A1810),
+    outline = Color(0xFF7A6A58)
+)
+
+val DisplayFont = FontFamily.Serif
+
 @Composable
 fun App(store: Store) {
     var lang by remember { mutableIntStateOf(store.lang) }
     var theme by remember { mutableIntStateOf(store.theme) }
     val dark = when (theme) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }
-    val scheme = if (dark) darkColorScheme(primary = Color(0xFFFFB74D), secondary = Color(0xFFCE93D8), background = Color(0xFF14101A), surface = Color(0xFF14101A), surfaceVariant = Color(0xFF2A2233))
-    else lightColorScheme(primary = Color(0xFF6A1B9A), secondary = Color(0xFFEF6C00), background = Color(0xFFFFFBFF), surface = Color(0xFFFFFBFF), surfaceVariant = Color(0xFFF3E5F5))
-    MaterialTheme(colorScheme = scheme) {
+    val scheme = if (dark) DarkScheme else LightScheme
+    val type = Typography(
+        titleLarge = Typography().titleLarge.copy(fontFamily = DisplayFont, fontWeight = FontWeight.Bold),
+        titleMedium = Typography().titleMedium.copy(fontFamily = DisplayFont, fontWeight = FontWeight.Bold),
+        headlineSmall = Typography().headlineSmall.copy(fontFamily = DisplayFont, fontWeight = FontWeight.Bold)
+    )
+    MaterialTheme(colorScheme = scheme, typography = type) {
         Surface(Modifier.fillMaxSize()) {
             Root(store, lang, theme, { lang = it; store.lang = it }, { theme = it; store.theme = it })
+        }
+    }
+}
+
+/** Replaces the old emoji tab icons (banned as a UI-icon default) with small custom-drawn marks
+ *  that echo the app's own chakra motif instead of a generic icon font. */
+@Composable
+fun NavGlyph(kind: Int, tint: Color) {
+    Canvas(Modifier.size(22.dp)) {
+        val s = size.minDimension
+        when (kind) {
+            0 -> { // Home: roof + door
+                val sw = s * 0.09f
+                drawLine(tint, Offset(s * 0.1f, s * 0.5f), Offset(s * 0.5f, s * 0.12f), sw, StrokeCap.Round)
+                drawLine(tint, Offset(s * 0.5f, s * 0.12f), Offset(s * 0.9f, s * 0.5f), sw, StrokeCap.Round)
+                drawRect(tint, topLeft = Offset(s * 0.22f, s * 0.48f), size = Size(s * 0.56f, s * 0.4f), style = Stroke(sw))
+                drawRect(tint, topLeft = Offset(s * 0.43f, s * 0.64f), size = Size(s * 0.14f, s * 0.24f))
+            }
+            1 -> { // Jaathagam: small chakra echoing the launcher mark
+                val c = Offset(s / 2, s / 2); val rOut = s * 0.44f; val rIn = s * 0.16f
+                drawCircle(tint, rOut, c, style = Stroke(s * 0.07f))
+                for (i in 0 until 8) {
+                    val a = Math.toRadians((i * 45 - 90).toDouble())
+                    drawLine(
+                        tint,
+                        Offset(c.x + rIn * cos(a).toFloat(), c.y + rIn * sin(a).toFloat()),
+                        Offset(c.x + rOut * 0.8f * cos(a).toFloat(), c.y + rOut * 0.8f * sin(a).toFloat()),
+                        s * 0.065f, StrokeCap.Round
+                    )
+                }
+                drawCircle(tint, s * 0.07f, c)
+            }
+            else -> { // Settings: dial with ticks
+                val c = Offset(s / 2, s / 2); val r = s * 0.34f
+                drawCircle(tint, r, c, style = Stroke(s * 0.08f))
+                for (i in 0 until 6) {
+                    val a = Math.toRadians((i * 60).toDouble())
+                    drawLine(
+                        tint,
+                        Offset(c.x + (r + s * 0.08f) * cos(a).toFloat(), c.y + (r + s * 0.08f) * sin(a).toFloat()),
+                        Offset(c.x + (r + s * 0.2f) * cos(a).toFloat(), c.y + (r + s * 0.2f) * sin(a).toFloat()),
+                        s * 0.06f, StrokeCap.Round
+                    )
+                }
+                drawCircle(tint, s * 0.09f, c)
+            }
         }
     }
 }
@@ -103,9 +180,17 @@ fun Root(store: Store, lang: Int, theme: Int, onLang: (Int) -> Unit, onTheme: (I
     var myRaasi by remember { mutableIntStateOf(store.myRaasi) }
     Scaffold(
         bottomBar = {
-            NavigationBar {
-                listOf("home" to "🏠", "jaathagam" to "🔯", "settings" to "⚙️").forEachIndexed { i, (k, ic) ->
-                    NavigationBarItem(selected = tab == i, onClick = { tab = i }, icon = { Text(ic) }, label = { Text(L.t(k, lang), maxLines = 1, fontSize = 11.sp) })
+            // Extra 10dp above the system/gesture nav bar on top of the normal inset, as asked for,
+            // so the row never sits flush against a 3-button bar or a gesture handle on any device.
+            NavigationBar(windowInsets = NavigationBarDefaults.windowInsets.add(WindowInsets(bottom = 10.dp))) {
+                listOf("home", "jaathagam", "settings").forEachIndexed { i, k ->
+                    val selected = tab == i
+                    val tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                    NavigationBarItem(
+                        selected = selected, onClick = { tab = i },
+                        icon = { Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { NavGlyph(i, tint) } },
+                        label = { Text(L.t(k, lang), maxLines = 1, fontSize = 12.sp) }
+                    )
                 }
             }
         }
@@ -141,6 +226,48 @@ fun argText(a: Gochara.Arg, lang: Int): String = when (a) {
 }
 fun alertText(a: Gochara.Alert, lang: Int) = Texts.fill(a.key, lang, a.args.map { argText(it, lang) })
 fun lineText(l: Gochara.Line, lang: Int) = Texts.fill(l.key, lang, l.args.map { it.toString() })
+
+private val SHARE_CATS = listOf("general", "career", "finance", "love", "health")
+
+fun buildShareSections(lang: Int, p: Gochara.Reading): List<Pair<String, List<String>>> =
+    SHARE_CATS.mapIndexed { i, k -> L.t(k, lang) to p.lines[i].map { lineText(it, lang) } }
+
+/** Plain-text version of a reading, for "Share as text". */
+fun buildShareText(lang: Int, p: Gochara.Reading, title: String): String {
+    val r = p.raasi
+    val sb = StringBuilder()
+    sb.append(L.t("app", lang)).append(" — ").append(L.GLYPH[r]).append(" ").append(L.RAASI[lang][r]).append('\n')
+    sb.append(title).append('\n')
+    sb.append("★".repeat(p.stars)).append("☆".repeat(5 - p.stars)).append("\n\n")
+    if (p.alerts.isNotEmpty()) {
+        p.alerts.forEach { sb.append("⚠ ").append(alertText(it, lang)).append('\n') }
+        sb.append('\n')
+    }
+    buildShareSections(lang, p).forEach { (label, lines) ->
+        sb.append(label).append(":\n")
+        lines.forEach { sb.append("• ").append(it).append('\n') }
+        sb.append('\n')
+    }
+    val lp = p.luckyPlanet
+    sb.append(L.t("luckyNum", lang)).append(": ").append(Gochara.LUCKY_NUM[lp] ?: 1)
+    sb.append("   ").append(L.t("luckyCol", lang)).append(": ").append(L.COLOUR[lang][Gochara.LUCKY_COL[lp] ?: 0]).append("\n\n")
+    sb.append(L.t("note", lang))
+    return sb.toString()
+}
+
+/** Image-card version of the same reading, for "Share as image"; sizing happens inside ShareCard. */
+fun buildShareBitmap(lang: Int, p: Gochara.Reading, title: String): android.graphics.Bitmap {
+    val r = p.raasi; val lp = p.luckyPlanet
+    return ShareCard.render(
+        raasiLabel = L.RAASI[lang][r], glyph = L.GLYPH[r], dateLabel = title,
+        stars = "★".repeat(p.stars) + "☆".repeat(5 - p.stars),
+        alerts = p.alerts.map { alertText(it, lang) },
+        sections = buildShareSections(lang, p),
+        luckyNumLabel = L.t("luckyNum", lang), luckyNum = (Gochara.LUCKY_NUM[lp] ?: 1).toString(),
+        luckyColLabel = L.t("luckyCol", lang), luckyCol = L.COLOUR[lang][Gochara.LUCKY_COL[lp] ?: 0],
+        footer = L.t("app", lang)
+    )
+}
 
 @Composable
 fun HomeScreen(lang: Int, myRaasi: Int) {
@@ -182,35 +309,33 @@ fun HomeScreen(lang: Int, myRaasi: Int) {
         Spacer(Modifier.height(8.dp))
         Text(title, fontWeight = FontWeight.Medium)
         sky?.let { (s, n) -> Text(L.f("skyToday", lang, L.RAASI[lang][s], L.NAK[lang][n]), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        if (myRaasi in 0..11) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                L.t("yourRaasi", lang) + ":  " + L.GLYPH[myRaasi] + " " + L.RAASI[lang][myRaasi],
+                fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary
+            )
+        }
         Spacer(Modifier.height(8.dp))
         val s = sel
         if (s != null && rows.size == 12) {
             Detail(lang, rows[s], title, ym != null) { sel = null }
         } else {
+            // Boxes show only the raasi name and its zodiac glyph; every prediction, alert and the
+            // star rating live in Detail once a box is tapped, per the simplified home-screen spec.
             LazyVerticalGrid(GridCells.Fixed(2), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(12) { r ->
-                    val p = rows.getOrNull(r)
                     val mine = r == myRaasi
                     Card(
-                        Modifier.fillMaxWidth().clickable { sel = r }
-                            .then(if (mine) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp)) else Modifier),
+                        Modifier.fillMaxWidth().aspectRatio(1.7f).clickable { sel = r }
+                            .then(if (mine) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(14.dp)) else Modifier),
+                        shape = RoundedCornerShape(14.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
                     ) {
-                        Column(Modifier.padding(12.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(L.GLYPH[r], fontSize = 30.sp)
-                                Spacer(Modifier.width(8.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Text(L.RAASI[lang][r], fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    if (p != null) Stars(p.stars)
-                                }
-                                if (p != null && p.alerts.any { it.key.startsWith("aChandra") && it.key != "aChandraDays" }) Text("⚠️", fontSize = 16.sp)
-                            }
-                            if (mine) Text(L.t("yourRaasi", lang), fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
-                            if (p != null) {
-                                Spacer(Modifier.height(6.dp))
-                                Text(lineText(p.lines[Gochara.GEN][0], lang), fontSize = 13.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                            }
+                        Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.Center) {
+                            Text(L.GLYPH[r], fontSize = 32.sp)
+                            Spacer(Modifier.height(4.dp))
+                            Text(L.RAASI[lang][r], fontWeight = FontWeight.Bold, fontFamily = DisplayFont, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 17.sp)
                         }
                     }
                 }
@@ -222,18 +347,29 @@ fun HomeScreen(lang: Int, myRaasi: Int) {
 @Composable
 fun Detail(lang: Int, p: Gochara.Reading, title: String, monthly: Boolean, onBack: () -> Unit) {
     val r = p.raasi
+    val ctx = LocalContext.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         TextButton(onClick = onBack) { Text("← " + L.t("back", lang)) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(L.GLYPH[r], fontSize = 48.sp)
             Spacer(Modifier.width(12.dp))
             Column {
-                Text(L.RAASI[lang][r], fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Text(L.RAASI[lang][r], fontSize = 24.sp, fontWeight = FontWeight.Bold, fontFamily = DisplayFont)
                 Text(title, fontSize = 13.sp)
                 Stars(p.stars)
                 val signOfKey = (r + p.keyHouse - 1) % 12
                 Text(L.f(if (monthly) "whyMonth" else "whyDay", lang, L.RAASI[lang][signOfKey], p.keyHouse), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                onClick = { ShareCard.shareText(ctx, buildShareText(lang, p, title), L.t("shareVia", lang)) },
+                modifier = Modifier.weight(1f)
+            ) { Text(L.t("shareText", lang), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            Button(
+                onClick = { ShareCard.shareImage(ctx, buildShareBitmap(lang, p, title), L.t("shareVia", lang)) },
+                modifier = Modifier.weight(1f)
+            ) { Text(L.t("shareImage", lang), maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
         if (p.alerts.isNotEmpty()) {
             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
@@ -246,8 +382,7 @@ fun Detail(lang: Int, p: Gochara.Reading, title: String, monthly: Boolean, onBac
                 }
             }
         }
-        val cats = listOf("general", "career", "finance", "love", "health")
-        cats.forEachIndexed { i, k ->
+        SHARE_CATS.forEachIndexed { i, k ->
             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                 Column(Modifier.padding(14.dp)) {
                     Text(L.t(k, lang), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
@@ -292,19 +427,46 @@ fun deg(x: Double): String {
     return "$d°${m.toString().padStart(2, '0')}′"
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SearchableField(label: String, query: String, onQueryChange: (String) -> Unit, options: List<String>, onSelect: (String) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    val filtered = remember(query, options) {
+        if (query.isBlank()) options.take(60) else options.filter { it.contains(query, ignoreCase = true) }.take(60)
+    }
+    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
+        OutlinedTextField(
+            value = query, onValueChange = { onQueryChange(it); expanded = true },
+            label = { Text(label, maxLines = 1) }, singleLine = true,
+            modifier = Modifier.menuAnchor().fillMaxWidth()
+        )
+        if (filtered.isNotEmpty()) {
+            ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                filtered.forEach { opt -> DropdownMenuItem(text = { Text(opt) }, onClick = { onSelect(opt); expanded = false }) }
+            }
+        }
+    }
+}
+
 @Composable
 fun JaathagamScreen(lang: Int, store: Store, onMyRaasi: (Int) -> Unit) {
     val ctx = LocalContext.current
     val saved = remember { store.birth }
+    val defaultState = remember { Places.INDIA.first { it.name == "Tamil Nadu" } }
+    val defaultDistrict = remember { defaultState.districts.first { it.name == "Chennai" } }
     var dobDay by rememberSaveable { mutableLongStateOf((saved?.dob ?: LocalDate.of(2000, 1, 1)).toEpochDay()) }
     val dob = LocalDate.ofEpochDay(dobDay)
     var hh by rememberSaveable { mutableIntStateOf(saved?.hh ?: 6) }
     var mm by rememberSaveable { mutableIntStateOf(saved?.mm ?: 0) }
-    var menu by remember { mutableStateOf(false) }
-    var cityName by rememberSaveable { mutableStateOf(saved?.city ?: CITIES[0].name) }
-    var latS by rememberSaveable { mutableStateOf(saved?.lat ?: CITIES[0].lat.toString()) }
-    var lonS by rememberSaveable { mutableStateOf(saved?.lon ?: CITIES[0].lon.toString()) }
-    var tzS by rememberSaveable { mutableStateOf(saved?.tz ?: CITIES[0].tz.toString()) }
+    var abroad by rememberSaveable { mutableStateOf(saved?.abroad ?: false) }
+    var stateQuery by rememberSaveable { mutableStateOf(saved?.state?.takeIf { it.isNotBlank() } ?: defaultState.name) }
+    var districtQuery by rememberSaveable { mutableStateOf(saved?.district?.takeIf { it.isNotBlank() } ?: defaultDistrict.name) }
+    var town by rememberSaveable { mutableStateOf(saved?.town ?: "") }
+    var abroadQuery by rememberSaveable { mutableStateOf(if (saved != null && saved.abroad) saved.city else Places.ABROAD[0].name) }
+    var cityName by rememberSaveable { mutableStateOf(saved?.city ?: (defaultDistrict.name + ", " + defaultState.name)) }
+    var latS by rememberSaveable { mutableStateOf(saved?.lat ?: defaultDistrict.lat.toString()) }
+    var lonS by rememberSaveable { mutableStateOf(saved?.lon ?: defaultDistrict.lon.toString()) }
+    var tzS by rememberSaveable { mutableStateOf(saved?.tz ?: Places.INDIA_TZ.toString()) }
     var calcKey by rememberSaveable { mutableIntStateOf(if (saved != null) 1 else 0) }
     val res = remember(calcKey) {
         if (calcKey == 0) null else {
@@ -322,24 +484,47 @@ fun JaathagamScreen(lang: Int, store: Store, onMyRaasi: (Int) -> Unit) {
         OutlinedButton(onClick = { TimePickerDialog(ctx, { _, h, m -> hh = h; mm = m }, hh, mm, false).show() }, modifier = Modifier.fillMaxWidth()) {
             Text(L.t("tob", lang) + ":  %02d:%02d".format(hh, mm))
         }
-        Box {
-            OutlinedButton(onClick = { menu = true }, modifier = Modifier.fillMaxWidth()) { Text(L.t("city", lang) + ":  " + cityName) }
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                CITIES.forEach { c ->
-                    DropdownMenuItem(text = { Text(c.name) }, onClick = {
-                        cityName = c.name; latS = c.lat.toString(); lonS = c.lon.toString(); tzS = c.tz.toString(); menu = false
-                    })
+        Text(L.t("country", lang), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FilterChip(selected = !abroad, onClick = { abroad = false }, label = { Text(L.t("india", lang)) }, modifier = Modifier.weight(1f))
+            FilterChip(selected = abroad, onClick = { abroad = true }, label = { Text(L.t("abroad", lang)) }, modifier = Modifier.weight(1f))
+        }
+        if (!abroad) {
+            val stateObj = Places.INDIA.firstOrNull { it.name == stateQuery }
+            SearchableField(L.t("state", lang), stateQuery, { stateQuery = it }, Places.INDIA.map { it.name }) { picked ->
+                stateQuery = picked; districtQuery = ""
+            }
+            SearchableField(L.t("district", lang), districtQuery, { districtQuery = it }, stateObj?.districts?.map { it.name } ?: emptyList()) { picked ->
+                districtQuery = picked
+                val dist = stateObj?.districts?.firstOrNull { it.name == picked }
+                if (dist != null && stateObj != null) {
+                    cityName = dist.name + ", " + stateObj.name
+                    latS = dist.lat.toString(); lonS = dist.lon.toString(); tzS = Places.INDIA_TZ.toString()
                 }
             }
+            OutlinedTextField(town, { town = it }, label = { Text(L.t("town", lang), maxLines = 1) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        } else {
+            SearchableField(L.t("city", lang), abroadQuery, { abroadQuery = it }, Places.ABROAD.map { it.name }) { picked ->
+                abroadQuery = picked
+                val place = Places.ABROAD.firstOrNull { it.name == picked }
+                if (place != null) { cityName = place.name; latS = place.lat.toString(); lonS = place.lon.toString(); tzS = place.tz.toString() }
+            }
         }
+        Text(
+            L.t("selected", lang) + ":  " + cityName + (if (!abroad && town.isNotBlank()) " ($town)" else ""),
+            fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            OutlinedTextField(latS, { latS = it; cityName = "—" }, label = { Text(L.t("lat", lang), maxLines = 1) }, singleLine = true, modifier = Modifier.weight(1f))
-            OutlinedTextField(lonS, { lonS = it; cityName = "—" }, label = { Text(L.t("lon", lang), maxLines = 1) }, singleLine = true, modifier = Modifier.weight(1f))
+            OutlinedTextField(latS, { latS = it }, label = { Text(L.t("lat", lang), maxLines = 1) }, singleLine = true, modifier = Modifier.weight(1f))
+            OutlinedTextField(lonS, { lonS = it }, label = { Text(L.t("lon", lang), maxLines = 1) }, singleLine = true, modifier = Modifier.weight(1f))
             OutlinedTextField(tzS, { tzS = it }, label = { Text(L.t("tz", lang), maxLines = 1) }, singleLine = true, modifier = Modifier.weight(0.7f))
         }
         Button(onClick = {
             if (latS.toDoubleOrNull() != null && lonS.toDoubleOrNull() != null && tzS.toDoubleOrNull() != null) {
-                store.birth = Store.Birth(dob, hh, mm, cityName, latS, lonS, tzS)
+                store.birth = Store.Birth(
+                    dob, hh, mm, cityName, latS, lonS, tzS,
+                    abroad, if (abroad) "" else stateQuery, if (abroad) "" else districtQuery, if (abroad) "" else town
+                )
                 calcKey++
             }
         }, modifier = Modifier.fillMaxWidth()) { Text(L.t("calc", lang)) }
