@@ -316,7 +316,7 @@ fun HomeScreen(lang: Int, myRaasi: Int) {
             }, contentPadding = PaddingValues(horizontal = 10.dp)) { Text("📅") }
         }
         Spacer(Modifier.height(8.dp))
-        Text(title, fontWeight = FontWeight.Medium)
+        Text(title, fontSize = 20.sp, fontWeight = FontWeight.Medium)
         sky?.let { (s, n) -> Text(L.f("skyToday", lang, L.RAASI[lang][s], L.NAK[lang][n]), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         if (myRaasi in 0..11) {
             Spacer(Modifier.height(4.dp))
@@ -640,7 +640,5 @@ fun SettingsScreen(lang: Int, theme: Int, onLang: (Int) -> Unit, onTheme: (Int) 
                 Text(L.t(k, lang), fontSize = 17.sp)
             }
         }
-        Spacer(Modifier.height(16.dp))
-        Text(L.t("note", lang), fontSize = 12.sp)
     }
 }
