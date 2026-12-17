@@ -20,7 +20,7 @@ jobs:
         env: { KEYSTORE_BASE64: "${{ secrets.KEYSTORE_BASE64 }}" }
         if: env.KEYSTORE_BASE64 != ''
         run: echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks" && echo "RAASI_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
-      - run: gradle assembleRelease --no-daemon
+      - run: gradle assembleRelease bundleRelease --no-daemon
         working-directory: RaasiPalan
         env:
           RAASI_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
@@ -40,6 +40,7 @@ jobs:
           git config user.name "apk-bot"
           git config user.email "apk-bot@users.noreply.github.com"
           APK=$(ls RaasiPalan/app/build/outputs/apk/release/*.apk | head -1)
+          AAB=$(ls RaasiPalan/app/build/outputs/bundle/release/*.aab | head -1)
           git fetch origin apk-builds:apk-builds 2>/dev/null || true
           if git show-ref --verify --quiet refs/heads/apk-builds; then
             git checkout -q apk-builds
@@ -48,7 +49,8 @@ jobs:
             git rm -rf -q . >/dev/null 2>&1 || true
           fi
           cp "$APK" RaasiPalan.apk
-          git add RaasiPalan.apk
+          cp "$AAB" RaasiPalan.aab
+          git add RaasiPalan.apk RaasiPalan.aab
           git commit -q -m "APK build for ${{ github.sha }}"
           git push -q origin apk-builds:apk-builds
 

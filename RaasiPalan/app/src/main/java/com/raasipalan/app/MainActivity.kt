@@ -622,6 +622,11 @@ fun SouthChart(j: Astro.Jaatha, lang: Int) {
 
 @Composable
 fun SettingsScreen(lang: Int, theme: Int, onLang: (Int) -> Unit, onTheme: (Int) -> Unit) {
+    var showPolicy by rememberSaveable { mutableStateOf(false) }
+    if (showPolicy) {
+        PrivacyScreen(lang) { showPolicy = false }
+        return
+    }
     Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(L.t("settings", lang), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.height(8.dp))
@@ -640,5 +645,8 @@ fun SettingsScreen(lang: Int, theme: Int, onLang: (Int) -> Unit, onTheme: (Int) 
                 Text(L.t(k, lang), fontSize = 17.sp)
             }
         }
+        Spacer(Modifier.height(12.dp))
+        MoreSection(lang) { showPolicy = true }
+        Spacer(Modifier.height(8.dp))
     }
 }

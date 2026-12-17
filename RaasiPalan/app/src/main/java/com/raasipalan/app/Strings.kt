@@ -109,6 +109,55 @@ object L {
         "state" to arrayOf("State / UT", "மாநிலம்", "రాష్ట్రం", "राज्य"),
         "district" to arrayOf("District", "மாவட்டம்", "జిల్లా", "जिला"),
         "town" to arrayOf("Town / Area (optional)", "ஊர் / பகுதி (விருப்பம்)", "ఊరు / ప్రాంతం (ఐచ్ఛికం)", "गाँव/क्षेत्र (वैकल्पिक)"),
-        "selected" to arrayOf("Selected", "தேர்ந்தெடுக்கப்பட்டது", "ఎంచుకున్నది", "चयनित")
+        "selected" to arrayOf("Selected", "தேர்ந்தெடுக்கப்பட்டது", "ఎంచుకున్నది", "चयनित"),
+
+        // Settings > More
+        "more" to arrayOf("More", "மேலும்", "మరిన్ని", "और"),
+        "refer" to arrayOf("Refer a friend", "நண்பருக்குப் பரிந்துரைக்க", "స్నేహితుడికి సిఫార్సు చేయండి", "मित्र को सुझाएँ"),
+        "referSub" to arrayOf(
+            "Send Raasi Palan on WhatsApp or any app",
+            "WhatsApp அல்லது எந்தச் செயலியிலும் அனுப்புங்கள்",
+            "WhatsApp లేదా ఏ యాప్‌లోనైనా పంపండి",
+            "WhatsApp या किसी भी ऐप से भेजें"
+        ),
+        "moreApps" to arrayOf("Explore more apps", "எங்கள் மற்ற செயலிகள்", "మా ఇతర యాప్‌లు", "हमारे और ऐप्स"),
+        "moreAppsSub" to arrayOf(
+            "Our other apps on Google Play",
+            "Google Play-இல் எங்கள் பிற செயலிகள்",
+            "Google Playలో మా ఇతర యాప్‌లు",
+            "Google Play पर हमारे अन्य ऐप्स"
+        ),
+        "privacy" to arrayOf("Privacy policy", "தனியுரிமைக் கொள்கை", "గోప్యతా విధానం", "गोपनीयता नीति"),
+        "privacySub" to arrayOf(
+            "Works offline and collects no data",
+            "இணையமின்றி இயங்கும், எந்தத் தரவும் சேகரிக்காது",
+            "ఆఫ్‌లైన్‌లో పనిచేస్తుంది, ఏ డేటానూ సేకరించదు",
+            "ऑफ़लाइन चलता है, कोई डेटा नहीं लेता"
+        ),
+        "shareBody" to arrayOf(
+            "Daily raasi palan and your own jaathagam in Tamil, English, Telugu and Hindi. Works fully offline.",
+            "தினசரி ராசி பலனும் உங்கள் ஜாதகமும் தமிழ், ஆங்கிலம், தெலுங்கு, இந்தியில். இணையம் இல்லாமலே இயங்கும்.",
+            "రోజువారీ రాశి ఫలాలు, మీ జాతకం తెలుగు, తమిళం, ఇంగ్లీష్, హిందీలో. పూర్తిగా ఆఫ్‌లైన్‌లో పనిచేస్తుంది.",
+            "रोज़ का राशिफल और आपकी जन्म कुंडली हिंदी, तमिल, तेलुगु और अंग्रेज़ी में। पूरी तरह ऑफ़लाइन चलता है।"
+        ),
+        "download" to arrayOf("Download", "பதிவிறக்க", "డౌన్‌లోడ్", "डाउनलोड"),
+        "noApp" to arrayOf(
+            "No app found to open this link",
+            "இந்த இணைப்பைத் திறக்க செயலி இல்லை",
+            "ఈ లింక్ తెరవడానికి యాప్ లేదు",
+            "यह लिंक खोलने के लिए कोई ऐप नहीं मिला"
+        ),
+        "linkSoon" to arrayOf(
+            "This link isn't available yet",
+            "இந்த இணைப்பு இன்னும் கிடைக்கவில்லை",
+            "ఈ లింక్ ఇంకా అందుబాటులో లేదు",
+            "यह लिंक अभी उपलब्ध नहीं है"
+        ),
+        "policyMissing" to arrayOf(
+            "The privacy policy could not be loaded.",
+            "தனியுரிமைக் கொள்கையை ஏற்ற முடியவில்லை.",
+            "గోప్యతా విధానాన్ని లోడ్ చేయలేకపోయాం.",
+            "गोपनीयता नीति लोड नहीं हो सकी।"
+        )
     )
 }

@@ -53,6 +53,16 @@ to. This is the same system share sheet every Android app uses:
   the app's private cache folder and is not accessible to other apps except
   through this one-time, user-initiated share action.
 
+## Links to other apps
+
+Two options in Settings hand a web link to another app on your phone:
+"Refer a friend" opens the same Android share sheet described above with a
+short message and a download link, and "Explore more apps" opens our
+developer page in the Google Play Store app (or your browser if Play isn't
+installed). Raasi Palan itself still makes no network connection; once the
+Play Store, your browser or the app you share with opens, that app's own
+privacy policy applies to what happens there.
+
 ## Permissions
 
 Raasi Palan requests no Android permissions related to your personal data
@@ -86,9 +96,9 @@ means you accept the revised policy.
 
 ## Contact
 
-Questions about this policy or about Raasi Palan can be sent to:
-**[support email to be added — e.g. sabbu.ask@gmail.com if this app
-publishes under the same Super Apps / Timepass Apps developer account]**
+Questions about this policy or about Raasi Palan can be sent to
+**sabbu.ask@gmail.com** (Super Apps for India). Website:
+**https://superapps.altivo.in**
 
 ---
 
