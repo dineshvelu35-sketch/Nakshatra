@@ -341,10 +341,17 @@ fun HomeScreen(lang: Int, myRaasi: Int) {
                         shape = RoundedCornerShape(14.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
                     ) {
-                        Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.Center) {
-                            Text(L.GLYPH[r], fontSize = 32.sp)
+                        Column(
+                            Modifier.fillMaxSize().padding(12.dp),
+                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(L.GLYPH[r], fontSize = 46.sp, textAlign = TextAlign.Center)
                             Spacer(Modifier.height(4.dp))
-                            Text(L.RAASI[lang][r], fontWeight = FontWeight.Bold, fontFamily = DisplayFont, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 17.sp)
+                            Text(
+                                L.RAASI[lang][r], fontWeight = FontWeight.Bold, fontFamily = DisplayFont,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 21.sp, textAlign = TextAlign.Center
+                            )
                         }
                     }
                 }
@@ -634,7 +641,6 @@ fun SettingsScreen(lang: Int, theme: Int, onLang: (Int) -> Unit, onTheme: (Int) 
             }
         }
         Spacer(Modifier.height(16.dp))
-        Text(L.f("range", lang, Gochara.START_YEAR, Gochara.END_YEAR), fontWeight = FontWeight.Medium)
         Text(L.t("note", lang), fontSize = 12.sp)
     }
 }
