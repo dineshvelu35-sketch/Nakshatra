@@ -116,7 +116,7 @@ object ShareCard {
             val head = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = MAROON; textSize = 32f; typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD) }
             val body = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = INK; textSize = 29f }
             val bodyText = lines.joinToString("  ")
-            val layout = textLayout(bodyText, body, innerW - 32f)
+            val layout = textLayout(bodyText, body, innerW - 32)
             val cardH = 56f + layout.height + 28f
             blocks.add(Block(cardH) { c, y ->
                 val r = RectF(PAD, y, WIDTH - PAD, y + cardH - GAP + 10f)
