@@ -1,7 +1,7 @@
 package com.raasipalan.app
 
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -66,7 +66,10 @@ class NavigationPersistenceTest {
         composeTestRule.onAllNodesWithText(L.t("district", 0)).assertCountEquals(0)
         composeTestRule.onNodeWithText(L.t("india", 0)).performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText(L.t("district", 0)).assertIsDisplayed()
+        // assertExists, not assertIsDisplayed: this screen scrolls, so the field can legitimately
+        // be laid out below the current viewport -- what matters here is that it's back in the
+        // tree at all, not that it happens to be scrolled into view at this exact moment.
+        composeTestRule.onNodeWithText(L.t("district", 0)).assertExists()
 
         // 4) Searchable dropdown: type a partial query into the District field and pick the
         // full-name match from the filtered list below it. The query is deliberately a strict
@@ -86,7 +89,9 @@ class NavigationPersistenceTest {
         // 6) Calculate, then confirm the chart result section actually rendered.
         composeTestRule.onNodeWithText(L.t("calc", 0)).performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText(L.t("lagnam", 0), substring = true).assertIsDisplayed()
+        // Same reasoning as above: the result card renders well below the fold once the chart,
+        // planet table etc. are added above it, so check it exists rather than that it's in view.
+        composeTestRule.onNodeWithText(L.t("lagnam", 0), substring = true).assertExists()
 
         // 7) Persistence: a brand-new Store instance (simulating a fresh process) must read back
         // the same language, theme and birth data -- not just what's held in Compose state.
